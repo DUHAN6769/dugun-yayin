@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Canlı Düğün</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      background: #14091f;
+      color: #fff;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .stage {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      padding: 20px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: radial-gradient(circle at top, #5b1d5e 0%, #1d0c2e 55%, #11071b 100%);
+    }
+    .top { text-align: center; }
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #e11d48;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .5px;
+    }
+    h1 { margin-top: 10px; font-size: 28px; }
+    .sub { margin-top: 4px; font-size: 13px; opacity: .85; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 18px 0;
+    }
+    .card {
+      background: rgba(255, 255, 255, .1);
+      border: 1.5px solid rgba(255, 255, 255, .2);
+      border-radius: 18px;
+      padding: 14px 10px;
+      text-align: center;
+    }
+    .card.active {
+      border-color: #facc15;
+      background: rgba(250, 204, 21, .16);
+    }
+    .role { font-size: 15px; font-weight: 800; color: #fde047; }
+    .avatar {
+      width: 82px;
+      height: 82px;
+      margin: 10px auto;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid rgba(255, 255, 255, .5);
+      background: #2e1646;
+      display: block;
+    }
+    .name {
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .timer { margin-top: 5px; font-size: 12px; color: #fbcfe8; }
+    .bottom {
+      background: rgba(0, 0, 0, .35);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .cmd { color: #fde047; font-weight: 800; }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <header class="top">
+      <span class="badge">CANLI DÜĞÜN</span>
+      <h1>Halay Başladı</h1>
+      <p class="sub">Sohbetten otomatik alınır</p>
+    </header>
+
+    <section class="grid">
+      <article class="card" id="card-gelin">
+        <div class="role">GELİN</div>
+        <img class="avatar" id="img-gelin" alt="Gelin" />
+        <div class="name" id="name-gelin">Boş koltuk</div>
+        <div class="timer" id="time-gelin">gelin yaz</div>
+      </article>
+
+      <article class="card" id="card-damat">
+        <div class="role">DAMAT</div>
+        <img class="avatar" id="img-damat" alt="Damat" />
+        <div class="name" id="name-damat">Boş koltuk</div>
+        <div class="timer" id="time-damat">damat yaz</div>
+      </article>
+
+      <article class="card" id="card-davulcu">
+        <div class="role">DAVULCU</div>
+        <img class="avatar" id="img-davulcu" alt="Davulcu" />
+        <div class="name" id="name-davulcu">Boş koltuk</div>
+        <div class="timer" id="time-davulcu">davulcu yaz</div>
+      </article>
+
+      <article class="card" id="card-zurnaci">
+        <div class="role">ZURNACI</div>
+        <img class="avatar" id="img-zurnaci" alt="Zurnacı" />
+        <div class="name" id="name-zurnaci">Boş koltuk</div>
+        <div class="timer" id="time-zurnaci">zurnacı yaz</div>
+      </article>
+    </section>
+
+    <footer class="bottom">
+      Sohbete <span class="cmd">gelin</span>, <span class="cmd">damat</span>,
+      <span class="cmd">davulcu</span> veya <span class="cmd">zurnacı</span> yaz.<br />
+      Koltuk 45 saniye kilitli kalır.
+    </footer>
+  </main>
+
+  <script>
+    const FALLBACK =
+      "data:image/svg+xml;utf8," +
+      encodeURIComponent(
+        '<svg xmlns="http://w3.org" viewBox="0 0 100 100">' +
+        '<rect width="100" height="100" fill="#3b1d5e"/>' +
+        '<circle cx="50" cy="38" r="18" fill="#e9d5ff"/>' +
+        '<path d="M20 88c4-18 16-26 30-26s26 8 30 26" fill="#e9d5ff"/>' +
+        "</svg>"
+      );
+
+    const ROLES = [
+      ["gelin", "gelin yaz"],
+      ["damat", "damat yaz"],
+      ["davulcu", "davulcu yaz"],
+      ["zurnaci", "zurnacı yaz"]
+    ];
+
+    const vParam = new URLSearchParams(location.search).get("v") || "";
+    let lastData = null;
+
+    function render() {
+      if (!lastData) return;
+      const now = Date.now();
+      for (const [role, hint] of ROLES) {
+        const seat = lastData.seats?.[role];
+        const card = document.getElementById("card-" + role);
+        const img = document.getElementById("img-" + role);
+        const name = document.getElementById("name-" + role);
+        const time = document.getElementById("time-" + role);
+
+        if (seat && seat.lockedUntil > now) {
+          const left = Math.ceil((seat.lockedUntil - now) / 1000);
+          card.classList.add("active");
+          img.src = seat.avatar || FALLBACK;
+          img.onerror = () => { img.src = FALLBACK; };
+          name.textContent = seat.name;
+          time.textContent = left + " sn kilitli";
+        } else {
+          card.classList.remove("active");
+          img.src = FALLBACK;
+          name.textContent = seat ? seat.name : "Boş koltuk";
+          time.textContent = "Devralmak için " + hint;
+        }
+      }
+    }
+
+    async function pull() {
+      try {
+        const q = vParam ? "?v=" + encodeURIComponent(vParam) : "";
+        const res = await fetch("/api/state" + q);
+        lastData = await res.json();
+        render();
+      } catch (_) {}
+    }
+
+    pull();
+    setInterval(pull, 3000);
+    setInterval(render, 1000);
+  </script>
+</body>
+</html>
